@@ -14,6 +14,13 @@ public interface JsSideDiffView extends JsView {
   void setVScrollListener(JsIEditorView.VScrollListener listener);
   void setVScrollVisible(boolean visible);
 
+  /**
+   * Shows or hides the code map, the colored strip of inserted, deleted and
+   * edited lines. When hidden the strip is not drawn, takes no mouse input,
+   * and its width is returned to the text.
+   */
+  void setCodeMapVisible(boolean visible);
+
   void highlightRanges(JsArrayReader<JsRange> ranges);
   void selectNextRange();
   void selectPrevRange();

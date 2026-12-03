@@ -98,6 +98,9 @@ public class EditorComponent extends View implements
   boolean drawTextFrame = false;
   boolean printResolveTime = true;
   boolean vScrollVisible = true;
+  // The overview strip is drawn only when a diff model is set. Callers can
+  // hide it; the width it occupied is then returned to the text.
+  boolean codeMapVisible = true;
 
   // line numbers
   LineNumbersComponent lineNumbers = new LineNumbersComponent();
@@ -257,7 +260,7 @@ public class EditorComponent extends View implements
 
     codeMapSize.x = Math.min(size.x, toPx(codeMapWidthDp));
     codeMapSize.y = size.y;
-    if (model.hasDiffModel() && size.y > 0) {
+    if (codeMapShown() && size.y > 0) {
       if (codeMap == null || codeMap.height() != size.y)
         buildDiffMap();
     }
@@ -571,6 +574,23 @@ public class EditorComponent extends View implements
   }
 
   /**
+   * Shows or hides the overview code map.
+   *
+   * The map is the colored strip of inserted, deleted and edited lines. It is
+   * drawn only when a diff model is set, so hiding it on an editor without one
+   * has no visible effect until a diff model arrives.
+   *
+   * When hidden the strip is not drawn and takes no mouse input, and the width
+   * it occupied is returned to the text. Default is visible.
+   */
+  public void setCodeMapVisible(boolean visible) {
+    if (codeMapVisible == visible) return;
+    codeMapVisible = visible;
+    if (dpr != 0) internalLayout();
+    if (context != null) window().repaint();
+  }
+
+  /**
    * Registers an observer notified with the caret's document line whenever it
    * moves to a different line: arrow keys, Home/End, Page Up/Down, mouse click
    * and drag, goto definition/declaration, and {@link #setCaretLinePos}.
@@ -755,7 +775,7 @@ public class EditorComponent extends View implements
 
     drawCaret();
 
-    if (buildCodeMapRequest || codeMap != null)
+    if (codeMapVisible && (buildCodeMapRequest || codeMap != null))
       drawCodeMap();
     layoutScrollbar();
     drawScrollBar();
@@ -891,8 +911,12 @@ public class EditorComponent extends View implements
     g.drawRect(codeMapX(), codeMapY(), codeMapSize, codeMap);
   }
 
+  private boolean codeMapShown() {
+    return codeMapVisible && model.hasDiffModel();
+  }
+
   private int diffMapWidth() {
-    return model.hasDiffModel() ? Math.min(size.x, toPx(codeMapWidthDp)) : 0;
+    return codeMapShown() ? Math.min(size.x, toPx(codeMapWidthDp)) : 0;
   }
 
   private int codeMapX() {
@@ -1820,7 +1844,7 @@ public class EditorComponent extends View implements
   }
 
   private int hitTestFindDiff(V2i mousePos) {
-    return codeMap == null || model.diffModel == null
+    return !codeMapVisible || codeMap == null || model.diffModel == null
         || codeMapViewToDoc == null ? -1 :
         DiffImage.findDiff(
             mousePos, codeMapX(), codeMapY(), codeMapSize,
@@ -2366,12 +2390,12 @@ public class EditorComponent extends View implements
           + ", lineDiffs.length = " + diffLength
           + (diffInLength ? " docLength != diffLength" : ""));
     }
-    boolean hadMap = model.hasDiffModel();
+    boolean hadMap = codeMapShown();
     model.diffModel = lineDiffs;
     // todo: we can improve this by adding shareble
     // diff map between LineNumberComponent and codeMapTexture
     updateLineNumbersColors();
-    if (hadMap != model.hasDiffModel() && dpr != 0) internalLayout();
+    if (hadMap != codeMapShown() && dpr != 0) internalLayout();
     if (LineDiff.notEmpty(lineDiffs)) {
       if (size.y > 0)
         buildDiffMap();

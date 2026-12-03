@@ -105,6 +105,11 @@ public class JsSideDiff implements JsSideDiffView {
   }
 
   @Override
+  public void setCodeMapVisible(boolean visible) {
+    w.rootView.editor.setCodeMapVisible(visible);
+  }
+
+  @Override
   public void setVScrollListener(JsIEditorView.VScrollListener listener) {
     if (listener == null) {
       w.rootView.editor.setVScrollObserver(null);

@@ -86,6 +86,16 @@ export interface SideDiffView extends View, HasTheme, Focusable, IDisposable {
   setVScrollVisible(visible: boolean): void
 
   /**
+   * Shows or hides the code map, the colored strip of inserted, deleted and
+   * edited lines.
+   *
+   * The strip is drawn only when this view has a diff model. When hidden it
+   * is not drawn, takes no mouse input, and its width is returned to the
+   * text. Default is visible.
+   */
+  setCodeMapVisible(visible: boolean): void
+
+  /**
    * Paints the given ranges as highlights. Pass an empty array or `null` to
    * clear. Java callers: the array is retained by reference until the next
    * call — do not mutate it afterward. JS bridges copy on call, so mutating
@@ -222,6 +232,17 @@ export interface EditorView extends IEditorView, IDisposable {
    * keep working, so scrolling can still be driven from outside the editor.
    */
   setVScrollVisible(visible: boolean): void
+
+  /**
+   * Shows or hides the code map, the colored strip of inserted, deleted and
+   * edited lines.
+   *
+   * The strip is drawn only when the editor has a diff model, so hiding it
+   * before one is set has no visible effect until then. When hidden the strip
+   * is not drawn, takes no mouse input, and its width is returned to the
+   * text. Default is visible.
+   */
+  setCodeMapVisible(visible: boolean): void
 
   /** Height of a single line, in device pixels. */
   getLineHeight(): number

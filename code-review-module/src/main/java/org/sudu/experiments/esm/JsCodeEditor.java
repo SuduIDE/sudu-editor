@@ -387,6 +387,11 @@ public class JsCodeEditor implements JsEditorView {
   }
 
   @Override
+  public void setCodeMapVisible(boolean visible) {
+    editor.setCodeMapVisible(visible);
+  }
+
+  @Override
   public int getLineHeight() {
     return editor.lineHeight();
   }
