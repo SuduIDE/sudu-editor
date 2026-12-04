@@ -87,7 +87,7 @@ public interface ThemeImport {
     boolean[] modified = new boolean[imported.length];
     for (int i = 0; i < imported.length; i++) {
       Color c = imported[i];
-      modified[i] = c != null && theme.modify(i, c);
+      modified[i] = c != null && theme.applyThemeColor(i, c);
     }
 
     if (debug) {

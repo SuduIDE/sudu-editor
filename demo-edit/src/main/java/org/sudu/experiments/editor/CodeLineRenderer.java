@@ -291,7 +291,9 @@ public class CodeLineRenderer implements Disposable {
           ? elementType == DiffTypes.EDITED && diff.type == DiffTypes.EDITED
               ? DiffTypes.EDITED2 : elementType
           : diff.type;
-      elemBgColor = colors.diff.getDiffColor(t, colors.defaultBg);
+      elemBgColor = isCurrentLine && elementType == 0
+          ? colors.currentLineDiffColor(t)
+          : colors.diff.getDiffColor(t, colors.defaultBg);
     }
     return elemBgColor;
   }

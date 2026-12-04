@@ -285,7 +285,12 @@ export const enum ThemeColor {
   SyntaxOperator,
   SyntaxEscapeChar,
   SyntaxCppDirective,
-  SyntaxDocumentation
+  SyntaxDocumentation,
+
+  CurrentLineDeletedBackground,
+  CurrentLineInsertedBackground,
+  CurrentLineEditedBackground,
+  CurrentLineEdited2Background
 }
 
 export type BaseTheme = 'dark' | 'light' | 'darcula';

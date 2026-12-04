@@ -1,6 +1,7 @@
 package org.sudu.experiments.editor.ui.colors;
 
 import org.sudu.experiments.math.Color;
+import org.sudu.experiments.math.ColorOp;
 
 public class EditorColors {
   public Color cursor;
@@ -14,6 +15,10 @@ public class EditorColors {
   public Color scrollBarBg;
   public Color scrollBarLine;
   public Color currentLineBg;
+  public Color currentLineDeletedBg;
+  public Color currentLineInsertedBg;
+  public Color currentLineEditedBg;
+  public Color currentLineEdited2Bg;
 
   private EditorColors(
       Color cursor,
@@ -39,6 +44,25 @@ public class EditorColors {
     this.scrollBarBg = scrollBarBg;
     this.scrollBarLine = scrollBarLine;
     this.currentLineBg = currentLineBg;
+  }
+
+  static final float currentLineDiffBlend = 0.4f;
+
+  public void setCurrentLineDiffDefaults(
+      DiffColors diff,
+      boolean keepDeleted,
+      boolean keepInserted,
+      boolean keepEdited,
+      boolean keepEdited2
+  ) {
+    if (!keepDeleted)
+      currentLineDeletedBg = ColorOp.blend(diff.deletedColor, currentLineBg, currentLineDiffBlend);
+    if (!keepInserted)
+      currentLineInsertedBg = ColorOp.blend(diff.insertedColor, currentLineBg, currentLineDiffBlend);
+    if (!keepEdited)
+      currentLineEditedBg = ColorOp.blend(diff.editedColor, currentLineBg, currentLineDiffBlend);
+    if (!keepEdited2)
+      currentLineEdited2Bg = ColorOp.blend(diff.editedColor2, currentLineBg, currentLineDiffBlend);
   }
 
   public static EditorColors darculaIdeaColorScheme() {

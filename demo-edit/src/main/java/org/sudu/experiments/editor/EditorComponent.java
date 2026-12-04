@@ -845,13 +845,13 @@ public class EditorComponent extends View implements
             ? diffModel[lineIndex] : null;
         if (dm != null) {
           boolean isBlank = model.document.line(lineIndex).totalStrLength == 0;
-          int type = LineDiff.editedDelInsTailType(diffModel, lineIndex, isBlank);
-          if (type == 0) type = dm.type;
-          tailColor = colors.codeDiffBg.getDiffColor(colors, type);
-        } else {
-          boolean isCurrentLine = model.caretLine == lineIndex;
-          if (isCurrentLine)
-            tailColor = colors.editor.currentLineBg;
+          int continued = LineDiff.editedDelInsTailType(diffModel, lineIndex, isBlank);
+          int type = continued != 0 ? continued : dm.type;
+          tailColor = model.caretLine == lineIndex && continued == 0
+              ? codeLineColors.currentLineDiffColor(type)
+              : colors.codeDiffBg.getDiffColor(colors, type);
+        } else if (model.caretLine == lineIndex) {
+          tailColor = colors.editor.currentLineBg;
         }
       }
       if (drawTails)
@@ -924,9 +924,12 @@ public class EditorComponent extends View implements
           ? diffModel[lineIndex] : null;
 
       if (model.caretLine == lineIndex || currentLineModel != null) {
-        V4f c = currentLineModel != null && currentLineModel.type != 0
-            ? colors.codeDiffBg.getDiffColor(colors, currentLineModel.type)
-            : colors.editor.currentLineBg;
+        int type = currentLineModel != null ? currentLineModel.type : 0;
+        V4f c = model.caretLine == lineIndex
+            ? codeLineColors.currentLineDiffColor(type)
+            : type != 0
+                ? colors.codeDiffBg.getDiffColor(colors, type)
+                : colors.editor.currentLineBg;
         int yPosition = lineHeight * i - vScrollPos;
         g.drawRect(pos.x + xPos0,pos.y + yPosition, size, c);
       }

@@ -32,6 +32,10 @@ public class EditorColorScheme {
   public static final int EditorForeground = 12;
   public static final int CurrentLineBorder = 13;
   public static final int CurrentLineBackground = 14;
+  public static final int CurrentLineDeletedBackground = 46;
+  public static final int CurrentLineInsertedBackground = 47;
+  public static final int CurrentLineEditedBackground = 48;
+  public static final int CurrentLineEdited2Background = 49;
 
   // editor diff
   public static final int DeletedRegionBackground = 15;
@@ -67,7 +71,8 @@ public class EditorColorScheme {
   public static final int SyntaxCppDirective = 44;
   public static final int SyntaxDocumentation = 45;
 
-  public static final int LastIndex = SyntaxDocumentation + 1;
+
+  public static final int LastIndex = CurrentLineEdited2Background + 1;
 
   public final EditorColors editor;
   public final FileTreeViewTheme fileTreeView;
@@ -77,6 +82,10 @@ public class EditorColorScheme {
   public final DiffColors codeDiffBg;
   public final DiffColors codeMapBg;
   public BackgroundHoverColors hoverColors;
+  private boolean currentLineDeletedExplicit;
+  private boolean currentLineInsertedExplicit;
+  private boolean currentLineEditedExplicit;
+  private boolean currentLineEdited2Explicit;
 
   private static final float defaultFontSize = 15;
   private static final float defaultMenuFontSize = 17;
@@ -175,12 +184,38 @@ public class EditorColorScheme {
     this.fileViewIcons = fileViewIcons;
     this.editorFont = editorFont;
     this.treeViewFont = treeViewFont;
+    editor.setCurrentLineDiffDefaults(codeDiffBg, false, false, false, false);
     recomputeHoverColors();
+  }
+
+  /** Rebuild caret-diff blends from the colors now in effect, keeping keys the theme set. */
+  public void refreshUnsetCurrentLineDiffColors(
+      boolean deletedSet, boolean insertedSet, boolean editedSet, boolean edited2Set
+  ) {
+    editor.setCurrentLineDiffDefaults(codeDiffBg, deletedSet, insertedSet, editedSet, edited2Set);
+  }
+
+  public void finalizeTheme() {
+    refreshUnsetCurrentLineDiffColors(
+        currentLineDeletedExplicit,
+        currentLineInsertedExplicit,
+        currentLineEditedExplicit,
+        currentLineEdited2Explicit);
+  }
+
+  public boolean applyThemeColor(int m, Color c) {
+    boolean applied = modify(m, c);
+    finalizeTheme();
+    return applied;
   }
 
   public CodeLineColorScheme editorCodeLineScheme() {
     return new CodeLineColorScheme(
         editor.currentLineBg,
+        editor.currentLineDeletedBg,
+        editor.currentLineInsertedBg,
+        editor.currentLineEditedBg,
+        editor.currentLineEdited2Bg,
         editor.definitionBg,
         editor.usageBg,
         editor.selectionBg,
@@ -190,8 +225,14 @@ public class EditorColorScheme {
   }
 
   public CodeLineColorScheme treeViewCodeLineScheme() {
+    Color selected = fileTreeView.selectedBg;
+    float blend = EditorColors.currentLineDiffBlend;
     return new CodeLineColorScheme(
-        fileTreeView.selectedBg,
+        selected,
+        ColorOp.blend(codeDiffBg.deletedColor, selected, blend),
+        ColorOp.blend(codeDiffBg.insertedColor, selected, blend),
+        ColorOp.blend(codeDiffBg.editedColor, selected, blend),
+        ColorOp.blend(codeDiffBg.editedColor2, selected, blend),
         editor.definitionBg,
         editor.usageBg,
         editor.selectionBg,
@@ -235,6 +276,26 @@ public class EditorColorScheme {
 
       case CurrentLineBackground ->
           editor.currentLineBg = ColorOp.blend(editor.bg, c);
+
+      case CurrentLineDeletedBackground -> {
+        editor.currentLineDeletedBg = ColorOp.blend(editor.bg, c);
+        currentLineDeletedExplicit = true;
+      }
+
+      case CurrentLineInsertedBackground -> {
+        editor.currentLineInsertedBg = ColorOp.blend(editor.bg, c);
+        currentLineInsertedExplicit = true;
+      }
+
+      case CurrentLineEditedBackground -> {
+        editor.currentLineEditedBg = ColorOp.blend(editor.bg, c);
+        currentLineEditedExplicit = true;
+      }
+
+      case CurrentLineEdited2Background -> {
+        editor.currentLineEdited2Bg = ColorOp.blend(editor.bg, c);
+        currentLineEdited2Explicit = true;
+      }
 
       case PanelHeaderBackground ->
         dialogItem.windowColors.windowTitleBgColor = c;
@@ -373,6 +434,10 @@ public class EditorColorScheme {
       case EditorForeground -> "EditorForeground";
       case CurrentLineBorder -> "CurrentLineBorder";
       case CurrentLineBackground -> "CurrentLineBackground";
+      case CurrentLineDeletedBackground -> "CurrentLineDeletedBackground";
+      case CurrentLineInsertedBackground -> "CurrentLineInsertedBackground";
+      case CurrentLineEditedBackground -> "CurrentLineEditedBackground";
+      case CurrentLineEdited2Background -> "CurrentLineEdited2Background";
       case DeletedRegionBackground -> "DeletedRegionBackground";
       case DeletedTextBackground -> "DeletedTextBackground";
       case InsertedRegionBackground -> "InsertedRegionBackground";
