@@ -30,7 +30,8 @@ public interface JsEditorPane extends JSObject {
    * Called with the caret's line, 1-based to match
    * {@link JsIEditorView#getPosition}, whenever the caret moves to a
    * different line: arrow keys, Home/End, Page Up/Down, mouse click and
-   * drag, goto definition/declaration and {@link JsIEditorView#setPosition}.
+   * drag, goto definition/declaration, {@link JsIEditorView#setPosition} and
+   * {@link #setCaretPos}.
    *
    * Column-only moves within one line are not reported.
    */
@@ -41,6 +42,22 @@ public interface JsEditorPane extends JSObject {
 
   /** Registers a caret line observer, replacing any previous one. */
   void setCaretListener(CaretListener listener);
+
+  /**
+   * Moves the caret to {@code pos} and collapses the selection there.
+   * Line and column are 1-based, matching {@link JsPosition}.
+   *
+   * Scrolls the caret into view when it lies outside the viewport. The
+   * vertical scroll listener fires only when the scroll position changes, and
+   * the caret listener fires only when the line changes.
+   */
+  void setCaretPos(JsPosition pos);
+
+  /**
+   * Current caret position. Line and column are 1-based, matching
+   * {@link JsPosition}.
+   */
+  JsPosition getCaretPos();
 
   /** Current vertical scroll position, in device pixels. */
   int getVScrollPos();

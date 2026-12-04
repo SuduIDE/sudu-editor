@@ -129,6 +129,18 @@ public class JsSideDiff implements JsSideDiffView {
   }
 
   @Override
+  public void setCaretPos(JsPosition pos) {
+    w.rootView.editor.setPosition(pos.getColumn() - 1, pos.getLineNumber() - 1);
+    window.repaint();
+  }
+
+  @Override
+  public JsPosition getCaretPos() {
+    return JsPosition.fromJava(
+        w.rootView.editor.caretCharPos(), w.rootView.editor.caretLine());
+  }
+
+  @Override
   public int getLineHeight() {
     return w.rootView.editor.lineHeight();
   }

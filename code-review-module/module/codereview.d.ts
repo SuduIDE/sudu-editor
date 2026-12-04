@@ -4,7 +4,7 @@
 import { IDisposable } from '@sudu-ide/types';
 
 import {
-  Uri, IEvent, ITextModel, ILineDescriptor, IRange, _TokenDictionary,
+  Uri, IEvent, ITextModel, ILineDescriptor, IRange, IPosition, _TokenDictionary,
   View, HasTheme, Theme, Focusable, TwoPanelDiff,
   IEditorView, FileDiffViewController
 } from '@sudu-ide/types/frontend';
@@ -150,7 +150,8 @@ export interface EditorPane {
   /**
    * Registers an observer notified with the caret's line whenever the caret
    * moves to a different line: arrow keys, Home/End, Page Up/Down, mouse click
-   * and drag, goto definition/declaration and {@link IEditorView.setPosition}.
+   * and drag, goto definition/declaration, {@link IEditorView.setPosition} and
+   * {@link setCaretPos}.
    *
    * Column-only moves within a single line are not reported. The line is
    * 1-based, matching {@link IEditorView.getPosition}.
@@ -158,6 +159,22 @@ export interface EditorPane {
    * Pass `null` to remove the observer.
    */
   setCaretListener(listener: ((lineNumber: number) => void) | null): void
+
+  /**
+   * Moves the caret to `pos` and collapses the selection there.
+   * Line and column are 1-based, matching {@link IPosition}.
+   *
+   * Scrolls the caret into view when it lies outside the viewport. The
+   * vertical scroll listener fires only when the scroll position changes, and
+   * the caret listener fires only when the line changes.
+   */
+  setCaretPos(pos: IPosition): void
+
+  /**
+   * Current caret position. Line and column are 1-based, matching
+   * {@link IPosition}.
+   */
+  getCaretPos(): IPosition
 
   /** Current vertical scroll position, in device pixels. */
   getVScrollPos(): number

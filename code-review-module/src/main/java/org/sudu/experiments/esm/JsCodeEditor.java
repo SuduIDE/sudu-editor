@@ -117,6 +117,19 @@ public class JsCodeEditor implements JsEditorView {
     return JsPosition.fromJava(editor.caretCharPos(), editor.caretLine());
   }
 
+  @Override
+  public void setCaretPos(JsPosition pos) {
+    setPosition(pos);
+    // The caret move and any scroll it causes happen outside the frame loop,
+    // so ask for a repaint or the canvas keeps the previous caret.
+    window.repaint();
+  }
+
+  @Override
+  public JsPosition getCaretPos() {
+    return getPosition();
+  }
+
   private void setSelection(JsRange sel) {
     editor.setSelection(
         sel.getEndColumn() - 1,
