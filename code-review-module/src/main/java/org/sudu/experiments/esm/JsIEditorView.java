@@ -91,6 +91,15 @@ public interface JsIEditorView extends JsView {
    */
   void setVScrollVisible(boolean visible);
 
+  /**
+   * Shows or hides the code map, the colored strip of inserted, deleted and
+   * edited lines. Drawn only when a diff model is set. When hidden the strip
+   * is not drawn and the map itself takes no mouse input; its width is
+   * returned to the text. The vertical scroll bar on that edge still
+   * receives clicks when the content is taller than the viewport.
+   */
+  void setCodeMapVisible(boolean visible);
+
   /** Height of a single line, in device pixels. */
   int getLineHeight();
 

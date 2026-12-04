@@ -98,6 +98,9 @@ public class EditorComponent extends View implements
   boolean drawTextFrame = false;
   boolean printResolveTime = true;
   boolean vScrollVisible = true;
+  // The overview strip is drawn only when a diff model is set. Callers can
+  // hide it; the width it occupied is then returned to the text.
+  boolean codeMapVisible = true;
 
   // line numbers
   LineNumbersComponent lineNumbers = new LineNumbersComponent();
@@ -257,7 +260,7 @@ public class EditorComponent extends View implements
 
     codeMapSize.x = Math.min(size.x, toPx(codeMapWidthDp));
     codeMapSize.y = size.y;
-    if (model.hasDiffModel() && size.y > 0) {
+    if (codeMapShown() && size.y > 0) {
       if (codeMap == null || codeMap.height() != size.y)
         buildDiffMap();
     }
@@ -571,6 +574,33 @@ public class EditorComponent extends View implements
   }
 
   /**
+   * Shows or hides the overview code map.
+   *
+   * The map is the colored strip of inserted, deleted and edited lines. It is
+   * drawn only when a diff model is set, so hiding it on an editor without one
+   * has no visible effect until a diff model arrives.
+   *
+   * When hidden the strip is not drawn and the map itself takes no mouse
+   * input. The width it occupied is returned to the text. The vertical
+   * scrollbar still sits on that outer edge and still receives clicks when
+   * the document is taller than the viewport, as it does with no diff model.
+   * Default is visible.
+   */
+  public void setCodeMapVisible(boolean visible) {
+    if (codeMapVisible == visible) return;
+    boolean hadStrip = codeMapShown();
+    int oldTextWidth = textViewWidth;
+    codeMapVisible = visible;
+    if (dpr != 0) {
+      internalLayout();
+      // The text column changes width only when a diff model is present.
+      if (hadStrip != codeMapShown())
+        adjustHScrollAfterTextWidthChange(oldTextWidth);
+    }
+    if (context != null) window().repaint();
+  }
+
+  /**
    * Registers an observer notified with the caret's document line whenever it
    * moves to a different line: arrow keys, Home/End, Page Up/Down, mouse click
    * and drag, goto definition/declaration, and {@link #setCaretLinePos}.
@@ -755,7 +785,7 @@ public class EditorComponent extends View implements
 
     drawCaret();
 
-    if (buildCodeMapRequest || codeMap != null)
+    if (codeMapShown() && (buildCodeMapRequest || codeMap != null))
       drawCodeMap();
     layoutScrollbar();
     drawScrollBar();
@@ -891,8 +921,25 @@ public class EditorComponent extends View implements
     g.drawRect(codeMapX(), codeMapY(), codeMapSize, codeMap);
   }
 
+  private boolean codeMapShown() {
+    return codeMapVisible && model.hasDiffModel();
+  }
+
   private int diffMapWidth() {
-    return model.hasDiffModel() ? Math.min(size.x, toPx(codeMapWidthDp)) : 0;
+    return codeMapShown() ? Math.min(size.x, toPx(codeMapWidthDp)) : 0;
+  }
+
+  /**
+   * How much {@code shown} reduces {@link #textViewWidth}. Line-number width
+   * is not included: a mirrored editor only loses columns when the strip is
+   * wider than the left gutter.
+   */
+  private int codeMapTextInset(boolean shown) {
+    if (!shown) return 0;
+    int mapW = Math.min(size.x, toPx(codeMapWidthDp));
+    if (!mirrored) return mapW;
+    int gutter = toPx(vLineTextOffsetDp) + toPx(scrollBarWidthDp);
+    return Math.max(0, mapW - gutter);
   }
 
   private int codeMapX() {
@@ -1409,6 +1456,27 @@ public class EditorComponent extends View implements
     }
   }
 
+  /**
+   * Clamp horizontal scroll after the text column changes width.
+   *
+   * Widening only needs the clamp: {@code hScrollPos} can sit past the new
+   * maximum, and a view scrolled away from the caret must stay there.
+   * Narrowing reveals the caret only when that shrink is what pushed it
+   * out of the viewport.
+   */
+  private void adjustHScrollAfterTextWidthChange(int oldTextWidth) {
+    int oldScroll = hScrollPos;
+    setScrollPosX(hScrollPos);
+    if (textViewWidth >= oldTextWidth) return;
+    if (caretInHorizontalViewport(oldScroll, oldTextWidth)
+        && !caretInHorizontalViewport(hScrollPos, textViewWidth))
+      adjustEditorHScrollToCaret();
+  }
+
+  private boolean caretInHorizontalViewport(int scroll, int textWidth) {
+    return caretPosX >= scroll && caretPosX < scroll + textWidth;
+  }
+
   private void adjustEditorHScrollToCaret() {
     int xOffset = Numbers.iRnd(context.dpr * EditorConst.CARET_X_OFFSET);
 
@@ -1823,7 +1891,7 @@ public class EditorComponent extends View implements
   }
 
   private int hitTestFindDiff(V2i mousePos) {
-    return codeMap == null || model.diffModel == null
+    return !codeMapShown() || codeMap == null
         || codeMapViewToDoc == null ? -1 :
         DiffImage.findDiff(
             mousePos, codeMapX(), codeMapY(), codeMapSize,
@@ -2167,6 +2235,11 @@ public class EditorComponent extends View implements
     // todo: remove model.clearUsages() from  onNewModel
     onNewModel();
 
+    // codeMapShown() follows the model. Capture it before the swap: a model
+    // that already has a diff must inset the text, and dropping a diff must
+    // give that width back. setCodeMapVisible(true) cannot repair the first
+    // case, because the flag is already true and the method returns.
+    boolean hadMap = codeMapShown();
     Model oldModel = this.model;
     this.model = model;
     clearCompactViewModel();
@@ -2181,7 +2254,28 @@ public class EditorComponent extends View implements
     lastNotifiedCaretLine = -1;
     notifyCaretLine();
     notifyVScrollObserver();
+    // A digit-count change lays the editor out, and that layout already
+    // uses the new model, so the map inset is included. Laying out again
+    // would make the scroll adjustment treat the line-number gutter as
+    // part of the strip.
+    int digitsBefore = numDigits;
     checkLineNumbersLayout();
+    if (dpr != 0 && (hadMap != codeMapShown()
+        || (codeMapShown() && codeMap == null))) {
+      if (digitsBefore == numDigits) internalLayout();
+      // caretPosX still belongs to the previous model until this runs.
+      // The narrowing path reads it to decide whether the strip covered
+      // the caret, so it must be the new model's caret first.
+      recomputeCaretPosY();
+      adjustHScrollAfterTextWidthChange(textViewWidth
+          + codeMapTextInset(codeMapShown())
+          - codeMapTextInset(hadMap));
+    }
+    if (model.hasDiffModel()) {
+      if (size.y > 0) buildDiffMap();
+    } else {
+      clearCodeMap();
+    }
   }
 
   private boolean editsBlocked() {
@@ -2369,12 +2463,16 @@ public class EditorComponent extends View implements
           + ", lineDiffs.length = " + diffLength
           + (diffInLength ? " docLength != diffLength" : ""));
     }
-    boolean hadMap = model.hasDiffModel();
+    boolean hadMap = codeMapShown();
+    int oldTextWidth = textViewWidth;
     model.diffModel = lineDiffs;
     // todo: we can improve this by adding shareble
     // diff map between LineNumberComponent and codeMapTexture
     updateLineNumbersColors();
-    if (hadMap != model.hasDiffModel() && dpr != 0) internalLayout();
+    if (hadMap != codeMapShown() && dpr != 0) {
+      internalLayout();
+      adjustHScrollAfterTextWidthChange(oldTextWidth);
+    }
     if (LineDiff.notEmpty(lineDiffs)) {
       if (size.y > 0)
         buildDiffMap();
