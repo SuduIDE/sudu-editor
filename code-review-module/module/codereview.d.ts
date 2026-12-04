@@ -66,72 +66,13 @@ export interface CodeReviewView extends IFileDiffView, IDisposable {
   setModel(model: ITextDiffModel): void
 }
 
-export interface SideDiffView extends View, HasTheme, Focusable, IDisposable {
+export interface SideDiffView extends View, HasTheme, Focusable, EditorPane, IDisposable {
   setModel(model: ITextDiffModel): void
   readonly left: boolean
+}
 
-  getVScrollPos(): number
-
-  setVScrollPos(vScrollPos: number): void
-
-  setVScrollListener(listener: EditorScrollListener | null): void
-
-  /**
-   * Shows or hides the vertical scroll bar.
-   *
-   * When hidden the bar is not drawn and takes no mouse input; the pointer
-   * cursor is not shown there. Mouse wheel, keyboard and {@link setVScrollPos}
-   * keep working, so scrolling can still be driven from outside the editor.
-   */
-  setVScrollVisible(visible: boolean): void
-
-  /**
-   * Shows or hides the code map, the colored strip of inserted, deleted and
-   * edited lines.
-   *
-   * The strip is drawn only when this view has a diff model. When hidden it
-   * is not drawn and the map itself takes no mouse input; its width is
-   * returned to the text. The vertical scroll bar still sits on that outer
-   * edge and still receives clicks when the content is taller than the
-   * viewport. Default is visible.
-   */
-  setCodeMapVisible(visible: boolean): void
-
-  /**
-   * Paints the given ranges as highlights. Pass an empty array or `null` to
-   * clear. Java callers: the array is retained by reference until the next
-   * call — do not mutate it afterward. JS bridges copy on call, so mutating
-   * the JS array afterward is a no-op.
-   *
-   * Writes the ranges onto the model. {@link selectNextRange} and
-   * {@link selectPrevRange} mutate that model too, so every
-   * {@link SideDiffView} bound to it shares highlights, caret and selection.
-   * Scroll position and the canvas stay on each view.
-   */
-  highlightRanges(ranges: IRange[] | null): void
-
-  /**
-   * Selects the next highlight after the caret and reveals it in the center.
-   * Scrolls this view. The vertical scroll listener fires only when the
-   * clamped position changes, so a reveal that leaves the position unchanged
-   * does not move a pane synced from that listener. No-op if none.
-   *
-   * Moves the caret and selection on the model, shared with every
-   * {@link SideDiffView} bound to that model.
-   */
-  selectNextRange(): void
-
-  /**
-   * Selects the previous highlight before the caret and reveals it in the
-   * center. Scrolls this view. The vertical scroll listener fires only when
-   * the clamped position changes, so a reveal that leaves the position
-   * unchanged does not move a pane synced from that listener. A caret inside
-   * a match skips that match. No-op if none.
-   *
-   * Moves the caret and selection on the model, shared with every
-   * {@link SideDiffView} bound to that model.
-   */
-  selectPrevRange(): void
+export interface EditorView extends IEditorView, EditorPane, IDisposable {
+  setModel(model: ITextModel): void
 }
 
 export function newTextModel(
@@ -179,15 +120,15 @@ export function newDiffModel(
 export function newEditor(args: EditArgs): EditorView
 
 /**
- * Observer of the editor vertical scroll.
+ * Observer of vertical scroll on an {@link EditorPane} view.
  *
- * The editor renders into a canvas and does its own virtual scrolling, so it
+ * The view renders into a canvas and does its own virtual scrolling, so it
  * has no DOM scrollbar to listen to: this callback is the only way to observe
  * vertical scroll. It fires on mouse wheel, scrollbar drag, keyboard paging,
- * caret reveal and {@link EditorView.setVScrollPos}.
+ * caret reveal and {@link EditorPane.setVScrollPos}.
  *
- * The reported position, and every other size reported by the editor below,
- * is in *device pixels*: divide by {@link EditorView.getDevicePixelRatio} to
+ * The reported position, and every other size reported by the view,
+ * is in *device pixels*: divide by {@link EditorPane.getDevicePixelRatio} to
  * get CSS pixels, or multiply a CSS pixel value coming from the DOM to convert
  * it back into device pixels.
  */
@@ -195,9 +136,11 @@ export interface EditorScrollListener {
   (vScrollPos: number): void
 }
 
-export interface EditorView extends IEditorView, IDisposable {
-  setModel(model: ITextModel): void
-
+/**
+ * Scroll, caret, highlight and viewport API shared by {@link EditorView} and
+ * {@link SideDiffView}.
+ */
+export interface EditorPane {
   /**
    * Registers a vertical scroll observer, replacing any previous one.
    * Pass `null` to remove it.
@@ -207,7 +150,7 @@ export interface EditorView extends IEditorView, IDisposable {
   /**
    * Registers an observer notified with the caret's line whenever the caret
    * moves to a different line: arrow keys, Home/End, Page Up/Down, mouse click
-   * and drag, goto definition/declaration and {@link setPosition}.
+   * and drag, goto definition/declaration and {@link IEditorView.setPosition}.
    *
    * Column-only moves within a single line are not reported. The line is
    * 1-based, matching {@link IEditorView.getPosition}.
@@ -231,7 +174,7 @@ export interface EditorView extends IEditorView, IDisposable {
    *
    * When hidden the bar is not drawn and takes no mouse input; the pointer
    * cursor is not shown there. Mouse wheel, keyboard and {@link setVScrollPos}
-   * keep working, so scrolling can still be driven from outside the editor.
+   * keep working, so scrolling can still be driven from outside the view.
    */
   setVScrollVisible(visible: boolean): void
 
@@ -239,7 +182,7 @@ export interface EditorView extends IEditorView, IDisposable {
    * Shows or hides the code map, the colored strip of inserted, deleted and
    * edited lines.
    *
-   * The strip is drawn only when the editor has a diff model, so hiding it
+   * The strip is drawn only when this view has a diff model, so hiding it
    * before one is set has no visible effect until then. When hidden the strip
    * is not drawn and the map itself takes no mouse input; its width is
    * returned to the text. The vertical scroll bar still sits on that outer
@@ -251,7 +194,7 @@ export interface EditorView extends IEditorView, IDisposable {
   /** Height of a single line, in device pixels. */
   getLineHeight(): number
 
-  /** Number of whole lines that fit into the editor viewport. */
+  /** Number of whole lines that fit into the viewport. */
   getViewportRows(): number
 
   /** Document line count. */
@@ -267,24 +210,60 @@ export interface EditorView extends IEditorView, IDisposable {
   getDevicePixelRatio(): number
 
   /**
-   * Font size the editor rasterizes text at, in **device** pixels, like every
+   * Font size the view rasterizes text at, in **device** pixels, like every
    * other pixel value this API reports. Divide by {@link getDevicePixelRatio}
    * to get the CSS pixels a DOM `font-size` needs.
    *
-   * This is the size the editor's font was created with, so it is not rounded
+   * This is the size the view's font was created with, so it is not rounded
    * and dividing it back by the device pixel ratio returns the exact CSS pixel
    * size, including on fractional ratios such as 1.25.
    *
-   * `0` before the editor has resolved its font.
+   * `0` before the view has resolved its font.
    */
   getFontSize(): number
 
   /**
-   * Font family the editor renders text with, e.g. `"Consolas"`.
+   * Font family the view renders text with, e.g. `"Consolas"`.
    *
-   * `null` before the editor has resolved its font.
+   * `null` before the view has resolved its font.
    */
   getFontFamily(): string | null
+
+  /**
+   * Paints the given ranges as highlights. Pass an empty array or `null` to
+   * clear. Java callers: the array is retained by reference until the next
+   * call — do not mutate it afterward. JS bridges copy on call, so mutating
+   * the JS array afterward is a no-op.
+   *
+   * Writes the ranges onto the model. {@link selectNextRange} and
+   * {@link selectPrevRange} mutate that model too, so every view bound to it
+   * shares highlights, caret and selection. Scroll position and the canvas
+   * stay on each view.
+   */
+  highlightRanges(ranges: IRange[] | null): void
+
+  /**
+   * Selects the next highlight after the caret and reveals it in the center.
+   * Scrolls this view. The vertical scroll listener fires only when the
+   * clamped position changes, so a reveal that leaves the position unchanged
+   * does not move a pane synced from that listener. No-op if none.
+   *
+   * Moves the caret and selection on the model, shared with every view bound
+   * to that model.
+   */
+  selectNextRange(): void
+
+  /**
+   * Selects the previous highlight before the caret and reveals it in the
+   * center. Scrolls this view. The vertical scroll listener fires only when
+   * the clamped position changes, so a reveal that leaves the position
+   * unchanged does not move a pane synced from that listener. A caret inside
+   * a match skips that match. No-op if none.
+   *
+   * Moves the caret and selection on the model, shared with every view bound
+   * to that model.
+   */
+  selectPrevRange(): void
 }
 
 export function newCodeReview(args: EditArgs): CodeReviewView

@@ -110,12 +110,65 @@ public class JsSideDiff implements JsSideDiffView {
   }
 
   @Override
-  public void setVScrollListener(JsIEditorView.VScrollListener listener) {
+  public void setVScrollListener(VScrollListener listener) {
     if (listener == null) {
       w.rootView.editor.setVScrollObserver(null);
     } else {
       w.rootView.editor.setVScrollObserver(listener::onVScroll);
     }
+  }
+
+  @Override
+  public void setCaretListener(CaretListener listener) {
+    if (listener == null) {
+      w.rootView.editor.setCaretLineObserver(null);
+    } else {
+      // EditorComponent reports 0-based lines, the JS API is 1-based
+      w.rootView.editor.setCaretLineObserver(line -> listener.onCaretLine(line + 1));
+    }
+  }
+
+  @Override
+  public int getLineHeight() {
+    return w.rootView.editor.lineHeight();
+  }
+
+  @Override
+  public int getViewportRows() {
+    int lh = w.rootView.editor.lineHeight();
+    return lh == 0 ? 0 : w.rootView.editor.editorHeight() / lh;
+  }
+
+  @Override
+  public int getNumLines() {
+    return w.rootView.editor.getNumLines();
+  }
+
+  @Override
+  public int getMaxVScrollPos() {
+    return w.rootView.editor.maxVScrollPos();
+  }
+
+  @Override
+  public int getEditorHeight() {
+    return w.rootView.editor.editorHeight();
+  }
+
+  @Override
+  public double getFontSize() {
+    // The size the editor's own FontDesk was created with, in device pixels.
+    return w.rootView.editor.fontSize();
+  }
+
+  @Override
+  public JSString getFontFamily() {
+    String family = w.rootView.editor.getFontFamily();
+    return family == null ? null : JSString.valueOf(family);
+  }
+
+  @Override
+  public double getDevicePixelRatio() {
+    return window.devicePixelRatio();
   }
 
   @Override

@@ -465,29 +465,6 @@ export interface IEditorView extends View, HasTheme, Focusable {
    */
   selectAndReveal(range: IRange, shouldReveal: boolean, fireVScrollListener: boolean): void
 
-  /**
-   * Paints the given ranges as highlights. Pass an empty array or `null` to
-   * clear. Java callers: the array is retained by reference until the next
-   * call — do not mutate it afterward. JS bridges copy on call, so mutating
-   * the JS array afterward is a no-op.
-   */
-  highlightRanges(ranges: IRange[] | null): void
-
-  /**
-   * Selects the next highlight after the caret and reveals it in the center.
-   * Scrolls to center the match. The vertical scroll listener fires only when
-   * the clamped position changes. No-op if none.
-   */
-  selectNextRange(): void
-
-  /**
-   * Selects the previous highlight before the caret and reveals it in the
-   * center. Scrolls to center the match. The vertical scroll listener fires
-   * only when the clamped position changes. A caret inside a match skips that
-   * match. No-op if none.
-   */
-  selectPrevRange(): void
-
   getController(): EditorViewController;
 
   onControllerUpdate: IEvent<EditorViewController>
